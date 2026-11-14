@@ -2,10 +2,15 @@ import java.util.Scanner;
 import java.time.LocalDate;
 import java.time.DateTimeException;
 
-/** Aplicacion educativa de consola: solo main, arreglos y biblioteca estandar. */
+/**
+ * Aplicacion educativa de consola para administrar una residencia estudiantil.
+ * Los datos se mantienen en arreglos durante la ejecucion y no se guardan al salir.
+ */
 public class ControlResidencia {
     public static void main(String[] args) {
         try (Scanner entrada = new Scanner(System.in)) {
+            // Solicita los datos generales y los limites que determinan el tamano
+            // de los arreglos usados para almacenar apartamentos y estudiantes.
             String[] configuracion = new String[5];
             String[] etiquetasConfiguracion = {
                 "Nombre de la residencia", "Jefe del Consejo de Residencia",
@@ -37,11 +42,13 @@ public class ControlResidencia {
             }
             int maxApartamentos = Integer.parseInt(configuracion[3]);
             int maxEstudiantes = Integer.parseInt(configuracion[4]);
+
+            // Estructuras de almacenamiento:
             // Apartamento: numero, capacidad, jefe y profesor.
             String[][] apartamentos = new String[maxApartamentos][];
-            // Estudiante: nombre, identidad, tipo, nacimiento (anio completo), anio
-            // academico, carrera, apartamento, direccion, pais, pasaporte, embajada,
-            // anio entrada, nota residencia, nota apartamento, nota profesor, nota RI.
+            // Estudiante: nombre, identidad, tipo, nacimiento (anio completo),
+            // anio academico, carrera, apartamento, direccion, pais, pasaporte,
+            // embajada, anio de entrada y notas de evaluacion.
             String[][] estudiantes = new String[maxEstudiantes][];
             String[] etiquetasEstudiante = {
                 "Nombre del estudiante", "Identidad (11 digitos, AAMMDDxxxxx)",
@@ -59,6 +66,10 @@ public class ControlResidencia {
             int[] malosApartamento = new int[maxApartamentos];
             int[] regularesApartamento = new int[maxApartamentos];
             int[] excelentesApartamento = new int[maxApartamentos];
+
+            // El menu se repite hasta elegir salir o terminar la entrada. Al inicio
+            // de cada ciclo se recalculan ocupaciones, cantidades y evaluaciones
+            // para que los reportes reflejen el estado actual de los registros.
             while (true) {
                 int totalEstudiantes = 0, cubanos = 0, extranjeros = 0, totalApartamentos = 0;
                 for (int a = 0; a < maxApartamentos; a++) {
@@ -75,13 +86,16 @@ public class ControlResidencia {
                     if (extranjero) extranjeros++; else cubanos++;
                     int suma = 0;
                     boolean hayDos = false;
+                    // Los cubanos tienen tres notas y los extranjeros cuatro.
                     int cantidadNotas = extranjero ? 4 : 3;
                     for (int n = 12; n < 12 + cantidadNotas; n++) {
                         int nota = Integer.parseInt(estudiantes[e][n]);
                         suma += nota;
                         if (nota == 2) hayDos = true;
                     }
-                    // Comparaciones exactas, sin promedio de punto flotante.
+                    // Clasifica al estudiante: Mal si tiene alguna nota 2;
+                    // Regular si el promedio es menor que 4; Bien hasta 4.75;
+                    // Excelente por encima de ese umbral. Se evitan decimales.
                     int categoria = hayDos ? 1 : suma < 4 * cantidadNotas ? 2
                         : suma * 4 <= 19 * cantidadNotas ? 3 : 4;
                     evaluacionEstudiante[e] = categoria;
@@ -95,6 +109,10 @@ public class ControlResidencia {
                         }
                     }
                 }
+
+                // Evalua solo apartamentos ocupados: Mal si tienen un estudiante
+                // Mal, Excelente si todos son Excelentes, Regular si al menos el
+                // 30 % es Regular y Bien en los demas casos.
                 int evaluables = 0, apartamentosMal = 0, apartamentosRegular = 0, apartamentosExcelente = 0;
                 for (int a = 0; a < maxApartamentos; a++) {
                     if (apartamentos[a] == null || ocupacion[a] == 0) continue;
@@ -107,6 +125,11 @@ public class ControlResidencia {
                     if (categoria == 2) apartamentosRegular++;
                     if (categoria == 4) apartamentosExcelente++;
                 }
+
+                // La residencia queda Sin evaluar si no hay apartamentos ocupados.
+                // En caso contrario: Mal si al menos el 5 % es Mal; Excelente si
+                // todos son Excelentes; Regular si al menos el 30 % es Regular;
+                // Bien en los demas casos.
                 int evaluacionResidencia = evaluables == 0 ? 0
                     : apartamentosMal * 100L >= evaluables * 5L ? 1
                     : apartamentosExcelente == evaluables ? 4
@@ -128,6 +151,8 @@ public class ControlResidencia {
                 if (opcion == 0) { System.out.println("Fin. Los datos en memoria se han descartado."); break; }
                 if (opcion < 0 || opcion > 15) { System.out.println("ERROR: opcion no valida."); continue; }
 
+                // Registra un apartamento en la primera posicion libre. Valida
+                // que el numero no se repita y permite cancelar sin guardar.
                 if (opcion == 1) {
                     int libre = -1;
                     for (int a = 0; a < maxApartamentos; a++) if (apartamentos[a] == null) { libre = a; break; }
@@ -159,6 +184,10 @@ public class ControlResidencia {
                     }
                     if (cancelado) System.out.println("Operacion cancelada; sin cambios.");
                     else { apartamentos[libre] = nuevo; System.out.println("OK: apartamento registrado."); }
+
+                // Las opciones 2, 3 y 4 registran, eliminan o reemplazan un
+                // estudiante. El alta y la modificacion validan todos sus datos;
+                // al modificar se admite cambiarlo de apartamento.
                 } else if (opcion == 2 || opcion == 3 || opcion == 4) {
                     int indice = -1;
                     if (opcion == 2) {
@@ -265,6 +294,10 @@ public class ControlResidencia {
                         estudiantes[indice] = nuevo;
                         System.out.println(opcion == 2 ? "OK: estudiante registrado." : "OK: estudiante modificado.");
                     }
+
+                // Consultas sobre estudiantes: extranjeros por pais (5),
+                // estudiantes Mal y su direccion correspondiente (6),
+                // cumpleanios por mes (10) y listado detallado (13).
                 } else if (opcion == 5 || opcion == 6 || opcion == 10 || opcion == 13) {
                     String filtroPais = "*";
                     int mes = 0;
@@ -315,6 +348,10 @@ public class ControlResidencia {
                         }
                     }
                     System.out.println("Estudiantes encontrados: " + encontrados);
+
+                // Consultas sobre apartamentos: listado por categoria (7),
+                // conteo por categoria (8), apartamentos con mas de dos estudiantes
+                // Mal (9) y listado general con responsables (14).
                 } else if (opcion == 7 || opcion == 8 || opcion == 9 || opcion == 14) {
                     int filtro = -1;
                     if (opcion == 7 || opcion == 8) {
@@ -344,6 +381,10 @@ public class ControlResidencia {
                             + (opcion == 14 ? " | Jefe: " + apartamentos[a][2] + " | Profesor: " + apartamentos[a][3] : ""));
                     }
                     System.out.println("Apartamentos encontrados: " + encontrados);
+
+                // Reportes resumidos: cantidad por nacionalidad (11), evaluacion
+                // general y apartamentos evaluables (12), o datos de configuracion
+                // y uso de capacidad (15).
                 } else if (opcion == 11) {
                     System.out.println("Cubanos: " + cubanos + " | Extranjeros: " + extranjeros + " | Total: " + totalEstudiantes);
                 } else if (opcion == 12) {
